@@ -1,0 +1,70 @@
+batch_size: 8
+mel_frames: 558
+lr: 0.0002
+weight_decay: 0.01
+clip_grad_norm: 1.0
+reset_lr_on_resume: false
+allow_resume_config_mismatch: true
+lr_scheduler:
+    type: "plateau"
+    factor: 0.5
+    patience: 8
+    threshold: 0.001
+    min_lr: 0.00001
+num_epochs: 100000
+sample_interval: 250
+test_correlation_sampling_steps: 200
+test_correlation_samples: 20
+test_correlation_split: "test"
+test_correlation_max_lag: 512
+test_correlation_lag_stride: 4
+device: 'cuda:0'
+input_size: [558,513] #(t,f)
+patch_size: 9
+in_channels: 8
+cond_channels: 4
+hidden_size: 384
+depth: 12
+num_heads: 6
+cond_fusion: "adaln_add"
+spec_scale: 20.0
+target_mode: "full_foa"
+residual_learning: false
+foa_channel_loss_weights: [3.0, 3.0, 3.0, 3.0]  # keep W from being under-trained
+foa_channel_scales: [1.0, 1.3, 1.4, 1.5]
+stereo_consistency_weight: 0.0
+stereo_decode_angle_deg: 30.0
+xyz_waveform_l1_weight: 1 #0.1
+xyz_mrstft_weight: 0.05
+xyz_aux_spec_clip: 1.0
+xyz_aux_time_shift_max_lag: 128
+xyz_aux_time_shift_stride: 4
+aux_channel_mode: "all"
+xyz_mrstft_resolutions:
+    - [512, 120, 480]
+    - [1024, 300, 1000]
+sample_spec_clip: 1.0
+sample_solver: "heun"
+output_peak_normalize: false
+output_gain: 1.0
+checkpoint_dir: 'checkpoints_stereo_foa_wxyz_condfusion'
+validation:
+    enabled: true
+    split: "val"
+    batch_size: 4
+    random_crop: false
+    subset_fraction: 0.1
+    subset_seed: 0
+test:
+    split: "test"
+    batch_size: 4
+    random_crop: false
+    subset_fraction: 0.1
+    subset_seed: 0
+data:
+    name: "StereoFOA"
+    root: "/home/cxw/B2FOA/DiffStereo-main/data/stereo_foa"
+    split: "train"
+    sample_rate: 24000
+    clip_duration: 7.0
+    random_crop: true

@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>聊天记录 - 2026-06-21</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", Arial, sans-serif;
+      line-height: 1.65;
+      color: #202124;
+      background: #f6f7f9;
+    }
+    main {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 32px 20px 56px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+    }
+    .meta {
+      color: #5f6368;
+      margin-bottom: 28px;
+    }
+    section {
+      background: #fff;
+      border: 1px solid #e0e3e7;
+      border-radius: 8px;
+      padding: 20px;
+      margin: 18px 0;
+    }
+    h2 {
+      margin: 0 0 12px;
+      font-size: 20px;
+    }
+    h3 {
+      margin: 18px 0 8px;
+      font-size: 16px;
+    }
+    .turn {
+      border-left: 4px solid #d0d7de;
+      padding: 10px 14px;
+      margin: 12px 0;
+      background: #fafbfc;
+    }
+    .user {
+      border-left-color: #0969da;
+    }
+    .assistant {
+      border-left-color: #1a7f37;
+    }
+    .role {
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    pre {
+      overflow-x: auto;
+      padding: 12px;
+      background: #f3f4f6;
+      border-radius: 6px;
+      border: 1px solid #e5e7eb;
+    }
+    code {
+      font-family: Consolas, "Cascadia Mono", monospace;
+      font-size: 0.95em;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0;
+    }
+    th, td {
+      border: 1px solid #d8dee4;
+      padding: 8px;
+      text-align: left;
+    }
+    th {
+      background: #f6f8fa;
+    }
+    ul {
+      padding-left: 22px;
+    }
+  </style>
+</head>
+<body>
+<main>
+  <h1>聊天记录</h1>
+  <div class="meta">日期：2026-06-21 | 项目：DiffStereo-main（stereo_WXYZ）FM+test621（复件）</div>
+
+  <section>
+    <h2>主题概览</h2>
+    <ul>
+      <li>参考 Diff-SAGe 论文实现客观指标测试：DoA Error、FD、FAD、KL。</li>
+      <li>确认论文方法：DoA 使用完整 FOA WXYZ；FD/FAD/KL 只取 W 通道。</li>
+      <li>新增并迭代 <code>tools/evaluate_diff_sage_metrics.py</code>。</li>
+      <li>接入更接近论文的 AudioLDM Eval 后端：PANNs CNN14 计算 FD/KL，VGGish 计算 FAD。</li>
+      <li>在 README 中加入评估命令，并改为默认使用 GPU：<code>--device cuda</code>。</li>
+      <li>排查 WXYZ 波形相关性低的问题：time shift、通道顺序/符号、RMS 能量。</li>
+      <li>在指标脚本中新增测试集 WXYZ waveform correlation 打印和 CSV 明细列。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>关键代码与文件修改</h2>
+    <ul>
+      <li><code>tools/evaluate_diff_sage_metrics.py</code>：新增 Diff-SAGe 风格评测脚本。</li>
+      <li><code>README.md</code>：新增评测命令、依赖安装说明、GPU 运行说明。</li>
+      <li><code>config/train_stereo_foa.yaml</code>：将 <code>test_correlation_max_lag</code> 从 128 改为 512。</li>
+      <li>运行生成的结果文件：
+        <code>tmp/metrics_summary_audioldm.json</code>、
+        <code>tmp/metrics_details_audioldm.csv</code>。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>主要问答记录</h2>
+
+    <div class="turn user">
+      <div class="role">用户</div>
+      <div>仿照 Diff-SAGe 文章的客观指标测试方法，包括 DOA error、FD、FAD、KL，写一个测试程序。</div>
+    </div>
+    <div class="turn assistant">
+      <div class="role">Codex</div>
+      <div>读取论文后确认：DoA Error 用完整 FOA 通过 900 个球面方向 steered power 估计方向；FD/FAD/KL 只取 W 通道作为 mono audio。新增 <code>tools/evaluate_diff_sage_metrics.py</code>。</div>
+    </div>
+
+    <div class="turn user">
+      <div class="role">用户</div>
+      <div>运行这个代码。</div>
+    </div>
+    <div class="turn assistant">
+      <div class="role">Codex</div>
+      <div>使用现有 <code>sample_results/foa_full_channels</code> 与 <code>sample_results/foa_full_gt_channels</code> 运行，早期 lightweight 后端结果为：</div>
+      <pre><code>Files: 7
+Sample rate: 16000 Hz
+Clip duration: 1.0
+DoA Error: 41.4146 deg
+FD: 794.189729
+FAD: 2721.516674
+KL: 0.266934</code></pre>
+    </div>
+
+    <div class="turn user">
+      <div class="role">用户</div>
+      <div>为什么和原文不是一个数量级？</div>
+    </div>
+    <div class="turn assistant">
+      <div class="role">Codex</div>
+      <div>解释：默认版本是 log-mel 近似后端，不是论文的官方 PANNs/VGGish 后端；样本数太少；DoA reference 口径不同；预处理不完全一致。</div>
+    </div>
+
+    <div class="turn user">
+      <div class="role">用户</div>
+      <div>要更接近论文，但保留我们的长度和采样率。</div>
+    </div>
+    <div class="turn assistant">
+      <div class="role">Codex</div>
+      <div>将默认读取 <code>config/train_stereo_foa.yaml</code> 的 24 kHz / 7 s，并新增 <code>paper_like</code> 后端。后来进一步接入 <code>audioldm</code> 后端。</div>
+    </div>
+
+    <div class="turn user">
+      <div class="role">用户</div>
+      <div>原文中是用哪种做出来的？</div>
+    </div>
+    <div class="turn assistant">
+      <div class="role">Codex</div>
+      <div>说明原文更接近 AudioLDM Eval 工具链：FD/KL 用 PANNs CNN14 的 2048 维特征和 logits；FAD 用 VGGish embedding；输入取 FOA 的 W 通道。</div>
+    </div>
+
+    <div class="turn user">
+      <div class="role">用户</div>
+      <div>能不能下载模型，做和原文一样的版本，可以下采样到 16k？</div>
+    </div>
+    <div class="turn assistant">
+      <div class="role">Codex</div>
+      <div>安装并接入 <code>audioldm_eval</code>、PANNs CNN14 16 kHz checkpoint、VGGish 权重。由于 Windows/Python 环境中官方包顶层导入和 torchlibrosa 初始化存在问题，脚本内部绕开脆弱入口，但使用官方 Cnn14 权重、VGGish 权重和同类计算方式。</div>
+      <pre><code>FD  = audioldm_panns_cnn14_2048
+FAD = audioldm_vggish
+KL  = audioldm_panns_cnn14_logits_softmax</code></pre>
+    </div>
+
+    <div class="turn user">
+      <div class="role">用户</div>
+      <div>给出每一条音频的 FD FAD KL。</div>
+    </div>
+    <div class="turn assistant">
+      <div class="role">Codex</div>
+      <div>为 <code>details_csv</code> 增加逐条 <code>fd/fad/kl</code>。说明逐条 FD/FAD 是集合型 Frechet 指标的退化口径，适合定位异常样本，不等同论文整体指标。</div>
+    </div>
+
+    <div class="turn user">
+      <div class="role">用户</div>
+      <div>为什么这篇文章可以只比较 W 通道？</div>
+    </div>
+    <div class="turn assistant">
+      <div class="role">Codex</div>
+      <div>解释：FD/FAD/KL 是 mono audio generation 指标，只评估声音内容/语义分布；W 是 FOA 的全向主体内容。空间方向由完整 FOA 的 DoA Error 评估。</div>
+    </div>
+
+    <div class="turn user">
+      <div class="role">用户</div>
+      <div>现在 WXYZ 的波形相关性为什么只能到 0.455 / 0.051 / 0.409 / 0.110？</div>
+    </div>
+    <div class="turn assistant">
+      <div class="role">Codex</div>
+      <div>分析：生成式扩散模型不保证逐点波形对齐；X/Z 空间通道难学；可能存在 time shift、通道顺序/符号、RMS 能量问题。建议检查 GT 自相关、time shift、通道交换/反相和 RMS。</div>
+    </div>
+
+    <div class="turn user">
+      <div class="role">用户</div>
+      <div>算 GT FOA 和 GT FOA 的相关性。</div>
+    </div>
+    <div class="turn assistant">
+      <div class="role">Codex</div>
+      <pre><code>Files: 7
+W: mean=1.000000
+X: mean=1.000000
+Y: mean=1.000000
+Z: mean=1.000000</code></pre>
+      <div>结论：相关性计算本身没问题。</div>
+    </div>
+
+    <div class="turn user">
+      <div class="role">用户</div>
+      <div>检查 time shift、通道顺序/符号、RMS 三个点。</div>
+    </div>
+    <div class="turn assistant">
+      <div class="role">Codex</div>
+      <pre><code>Same-channel correlation: no shift -> best lag
+W: 0.2777 -> 0.3605
+X: 0.0242 -> 0.1386
+Y: 0.2948 -> 0.4345
+Z: 0.0953 -> 0.2327
+
+RMS ratio pred/gt
+W: 1.169
+X: 1.190
+Y: 0.992
+Z: 2.154</code></pre>
+      <div>结论：不是评估代码问题，不是简单延迟，不是简单通道顺序错；主要是 X/Z 空间方向通道没学准，尤其 Z 能量偏大。</div>
+    </div>
+
+    <div class="turn user">
+      <div class="role">用户</div>
+      <div>测试加时间偏移 512 应该改哪里？</div>
+    </div>
+    <div class="turn assistant">
+      <div class="role">Codex</div>
+      <div>修改 <code>config/train_stereo_foa.yaml</code>：</div>
+      <pre><code>test_correlation_max_lag: 512</code></pre>
+      <div>并解释训练 loss 的 <code>xyz_aux_time_shift_max_lag</code> 暂不改。</div>
+    </div>
+
+    <div class="turn user">
+      <div class="role">用户</div>
+      <div>现在在打印 FD/FAD/KL 和 DoA error 的代码里，同时打印测试集的 WXYZ 波形相关性。</div>
+    </div>
+    <div class="turn assistant">
+      <div class="role">Codex</div>
+      <div>在 <code>evaluate_diff_sage_metrics.py</code> 中新增 WXYZ waveform correlation 统计和打印，默认读取 config 中的 lag 设置，并在 details CSV 增加：</div>
+      <pre><code>corr_W,corr_X,corr_Y,corr_Z,lag_W,lag_X,lag_Y,lag_Z</code></pre>
+    </div>
+
+    <div class="turn user">
+      <div class="role">用户</div>
+      <div>为什么用了 1024 比 128 效果更差？</div>
+    </div>
+    <div class="turn assistant">
+      <div class="role">Codex</div>
+      <div>解释：搜索 lag 时按 <code>abs(corr)</code> 找峰，但打印的是带符号 correlation。范围过大时可能找到反相峰或偶然局部匹配；1024 samples 在 24 kHz 下约 42.7 ms，已经不算小延迟。</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>当前推荐运行命令</h2>
+    <pre><code>python tools/evaluate_diff_sage_metrics.py \
+  --gen_channel_root sample_results/foa_full_channels \
+  --ref_channel_root sample_results/foa_full_gt_channels \
+  --doa_reference ref_foa \
+  --metric_backend audioldm \
+  --device cuda \
+  --details_csv tmp/metrics_details_audioldm.csv \
+  --output_json tmp/metrics_summary_audioldm.json</code></pre>
+    <p>如果是 4 通道 WXYZ wav：</p>
+    <pre><code>python tools/evaluate_diff_sage_metrics.py \
+  --gen_foa_dir sample_results/foa_full \
+  --ref_foa_dir data/stereo_foa/test/foa \
+  --doa_reference ref_foa \
+  --metric_backend audioldm \
+  --device cuda \
+  --details_csv tmp/metrics_details_audioldm.csv \
+  --output_json tmp/metrics_summary_audioldm.json</code></pre>
+  </section>
+
+  <section>
+    <h2>关键结论</h2>
+    <ul>
+      <li>Diff-SAGe 的 FD/FAD/KL 只看 W 通道是合理的，因为这些是 mono audio generation 指标；空间方向由 DoA Error 负责。</li>
+      <li>这套指标可以用于本项目，但不应该作为唯一指标。建议同时报告 WXYZ waveform correlation、通道相关性、重建误差和听感。</li>
+      <li>当前 WXYZ 相关性低不是计算错误，主要是生成 FOA 与 GT FOA 没有逐点重建好，X/Z 空间通道尤其弱。</li>
+      <li>提高相关性优先检查/优化：X/Z 通道能量、active intensity / DoA consistency loss、WXYZ waveform 或 MR-STFT 辅助 loss、stereo decode consistency。</li>
+      <li>FD/FAD 是集合分布指标，样本太少时不能和论文横向比较。</li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>
